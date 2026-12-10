@@ -1,0 +1,74 @@
+name: Poll and publish upstream image
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  UPSTREAM_REPOSITORY: library/nginx
+  VERSION_REGEX: '^[0-9]+\.[0-9]+\.[0-9]+$'
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve latest upstream version
+        id: upstream
+        shell: bash
+        run: |
+          tags="$(
+            curl --fail --retry 5 -sSL \
+              -A github-actions \
+              "https://hub.docker.com/v2/repositories/${UPSTREAM_REPOSITORY}/tags?page_size=100" |
+            jq -r '.results[].name' |
+            grep -E "${VERSION_REGEX}" |
+            sort -V |
+            tail -n1
+          )"
+
+          test -n "$tags" || {
+            echo "No matching upstream tag found"
+            exit 1
+          }
+
+          echo "version=$tags" >> "$GITHUB_OUTPUT"
+          echo "Resolved upstream version: $tags"
+
+      - name: Check whether version was already published
+        id: exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.upstream.outputs.version }}
+        run: |
+          if docker manifest inspect \
+            "${IMAGE}:custom-${VERSION}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: docker/login-action@v3
+        if: steps.exists.outputs.exists != 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        if: steps.exists.outputs.exists != 'true'
+        with:
+          context: .
+          file: Dockerfile
+          pull: true
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:custom-${{ steps.upstream.outputs.version }}
