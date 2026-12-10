@@ -35,8 +35,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     fi \
     && git clone --depth 1 -b ${NGINX_VERSION}-${PKG_RELEASE%%~*} https://github.com/nginx/pkg-oss/ \
     && cd pkg-oss \
-    && mkdir /tmp/packages \
-    && for module in $ENABLED_MODULES; do \
+    && mkdir /tmp/packages || exit $?; \
+    for module in $ENABLED_MODULES; do \
         echo "Building $module for nginx-$NGINX_VERSION"; \
         if [ -d /modules/$module ]; then \
             echo "Building $module from user-supplied sources"; \
@@ -59,7 +59,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
                 /modules/$module/prebuild; \
             fi; \
             /pkg-oss/build_module.sh -v $NGINX_VERSION -f -y -o /tmp/packages -n $module $(cat /modules/$module/source); \
-            BUILT_MODULES="$BUILT_MODULES $(echo $module | tr '[A-Z]' '[a-z]' | tr -d '[/_\-\.\t ]')"; \
+            package_module="$(printf '%s' "$module" | tr '[A-Z]' '[a-z]' | tr -d '[/_\-\.\t ]')"; \
         elif make -C /pkg-oss/debian list | grep -P "^$module\s+\d" > /dev/null; then \
             echo "Building $module from pkg-oss sources"; \
             cd /pkg-oss/debian; \
@@ -67,13 +67,19 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
             mk-build-deps --install --tool="apt-get -o Debug::pkgProblemResolver=yes --no-install-recommends --yes" debuild-module-$module/nginx-$NGINX_VERSION/debian/control; \
             make module-$module BASE_VERSION=$NGINX_VERSION NGINX_VERSION=$NGINX_VERSION; \
             find ../../ -maxdepth 1 -mindepth 1 -type f -name "*.deb" -exec mv -v {} /tmp/packages/ \;; \
-            BUILT_MODULES="$BUILT_MODULES $module"; \
+            package_module="$module"; \
         else \
             echo "Don't know how to build $module module, exiting"; \
             exit 1; \
         fi; \
-    done \
-    && echo "BUILT_MODULES=\"$BUILT_MODULES\"" > /tmp/packages/modules.env
+        package_pattern="nginx-module-${package_module}_${NGINX_VERSION}*.deb"; \
+        if [ -z "$(find /tmp/packages -maxdepth 1 -type f -name "$package_pattern" -print -quit)" ]; then \
+            echo "Missing package for $module: $package_pattern" >&2; \
+            exit 1; \
+        fi; \
+        BUILT_MODULES="$BUILT_MODULES $package_module"; \
+    done; \
+    echo "BUILT_MODULES=\"$BUILT_MODULES\"" > /tmp/packages/modules.env
 
 FROM ${NGINX_FROM_IMAGE} AS crowdsec
 
