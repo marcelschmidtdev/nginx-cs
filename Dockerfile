@@ -76,8 +76,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 
 FROM ${NGINX_FROM_IMAGE} AS crowdsec
 
-ARG BOUNCER_VERSION=v1.2.3
-ARG BOUNCER_SHA256=8cb0c176f01bda3a5fc5493d20bcd7261630c7dfbd60c00b2bff8eefc8fe84d5
+ARG BOUNCER_VERSION=v1.2.6
+ARG BOUNCER_SHA256=17ea1e5a4805dd292263dd62a07409a9dfcbd4e9a4b62beca2c15abcda7227ae
 ARG DEBIAN_FRONTEND=noninteractive
 ARG LIB_PATH=/usr/local/lua/crowdsec
 ARG DATA_PATH=/var/lib/crowdsec/lua
@@ -98,14 +98,15 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     && mkdir -p "${LIB_PATH}/plugins/crowdsec" "${DATA_PATH}/templates" \
     && cp -r ${LUA_MOD_DIR}/lib/* "${LIB_PATH}/" \
     && cp -r ${LUA_MOD_DIR}/templates/* "${DATA_PATH}/templates/" \
-    && luarocks install --tree /usr/local lua-resty-http 0.17.1-0 \
     && luarocks install --tree /usr/local lua-cjson 2.1.0.10-1 \
     && mkdir -p /export/lib /export/data /export/lualib /export/luashare \
     && cp -a "${LIB_PATH}/." /export/lib/ \
     && cp -a "${DATA_PATH}/." /export/data/ \
     && cp -a /usr/local/lib/lua/. /export/lualib/ \
     && cp -a /usr/local/share/lua/. /export/luashare/ \
-    && test -f /export/luashare/5.1/resty/http.lua \
+    && cp -a "${LIB_PATH}/resty" /export/luashare/5.1/ \
+    && test -f /export/lib/resty/http.lua \
+    && test -f /export/lib/resty/string.lua \
     && test -f /export/lualib/5.1/cjson.so
 
 FROM ${NGINX_FROM_IMAGE}
