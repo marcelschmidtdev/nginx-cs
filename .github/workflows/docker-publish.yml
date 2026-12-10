@@ -65,6 +65,9 @@ jobs:
           digest="$(bash .github/scripts/ghcr-tag-digest.sh "$VERSION")"
           echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
+      - uses: docker/setup-buildx-action@v4
+        if: inputs.rebuild_existing_tag || steps.published.outputs.digest == ''
+
       - uses: docker/build-push-action@v6
         id: build
         if: inputs.rebuild_existing_tag || steps.published.outputs.digest == ''
@@ -73,6 +76,8 @@ jobs:
           file: Dockerfile
           pull: true
           push: true
+          cache-from: type=gha,scope=nginx-cs
+          cache-to: type=gha,scope=nginx-cs,mode=max,ignore-error=true
           build-args: NGINX_FROM_IMAGE=nginx:${{ steps.upstream.outputs.version }}
           tags: ${{ env.IMAGE }}:${{ steps.upstream.outputs.version }}
 
