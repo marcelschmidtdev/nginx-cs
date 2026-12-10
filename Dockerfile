@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
 
 ARG NGINX_FROM_IMAGE=nginx:mainline
+ARG BOUNCER_VERSION=v1.2.6
 
 FROM ${NGINX_FROM_IMAGE} AS builder
 
@@ -76,7 +77,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 
 FROM ${NGINX_FROM_IMAGE} AS crowdsec
 
-ARG BOUNCER_VERSION=v1.2.6
+ARG BOUNCER_VERSION
 ARG BOUNCER_SHA256=17ea1e5a4805dd292263dd62a07409a9dfcbd4e9a4b62beca2c15abcda7227ae
 ARG LIB_PATH=/usr/local/lua/crowdsec
 ARG DATA_PATH=/var/lib/crowdsec/lua
@@ -100,8 +101,11 @@ RUN tar xzf /tmp/bouncer.tgz -C /tmp \
 
 FROM ${NGINX_FROM_IMAGE}
 
+ARG BOUNCER_VERSION
+
 LABEL crowdsec.enable=true
 LABEL crowdsec.labels.type=nginx
+LABEL crowdsec.bouncer.version="${BOUNCER_VERSION}"
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG LIB_PATH=/usr/local/lua/crowdsec
