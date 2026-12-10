@@ -60,10 +60,10 @@ jobs:
         id: published
         env:
           VERSION: ${{ steps.upstream.outputs.version }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if digest="$(docker buildx imagetools inspect --format '{{json .Manifest}}' "${IMAGE}:${VERSION}" | jq -er '.digest')"; then
-            echo "digest=$digest" >> "$GITHUB_OUTPUT"
-          fi
+          digest="$(bash .github/scripts/ghcr-tag-digest.sh "$VERSION")"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
       - uses: docker/build-push-action@v6
         id: build
@@ -79,10 +79,11 @@ jobs:
       - name: Point latest to the published version
         env:
           DIGEST: ${{ steps.build.outputs.digest || steps.published.outputs.digest }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           test -n "$DIGEST"
-          if latest="$(docker buildx imagetools inspect --format '{{json .Manifest}}' "${IMAGE}:latest" | jq -er '.digest')" &&
-            [ "$latest" = "$DIGEST" ]; then
+          latest="$(bash .github/scripts/ghcr-tag-digest.sh latest)"
+          if [ "$latest" = "$DIGEST" ]; then
             exit 0
           fi
           docker buildx imagetools create --prefer-index=false --tag "${IMAGE}:latest" "${IMAGE}@${DIGEST}"
