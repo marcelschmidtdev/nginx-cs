@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
+    inputs:
+      rebuild_existing_tag:
+        description: Rebuild existing tag
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -62,7 +67,7 @@ jobs:
 
       - uses: docker/build-push-action@v6
         id: build
-        if: steps.published.outputs.digest == ''
+        if: inputs.rebuild_existing_tag || steps.published.outputs.digest == ''
         with:
           context: .
           file: Dockerfile
@@ -73,7 +78,7 @@ jobs:
 
       - name: Point latest to the published version
         env:
-          DIGEST: ${{ steps.published.outputs.digest || steps.build.outputs.digest }}
+          DIGEST: ${{ steps.build.outputs.digest || steps.published.outputs.digest }}
         run: |
           test -n "$DIGEST"
           if latest="$(docker buildx imagetools inspect --format '{{json .Manifest}}' "${IMAGE}:latest" | jq -er '.digest')" &&
