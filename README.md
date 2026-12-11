@@ -16,6 +16,16 @@ Requires Crowdsec to be installed either on the host or a different container. C
    load_module modules/ngx_http_lua_module.so;
     ```
 
+## Decisions stream timeout
+
+Set `STREAM_REQUEST_TIMEOUT` in `crowdsec-nginx-bouncer.conf` to control the timeout for requests to the CrowdSec LAPI decisions stream. It defaults to `15000` ms (15 seconds). [Bouncer configuration source](https://github.com/crowdsecurity/lua-cs-bouncer/blob/v1.0.19/lib/plugins/crowdsec/config.lua#L4-L13)
+
+If you see decisions stream timeout errors in the Nginx logs, you can increase the timeout to 30 seconds.
+
+```ini
+STREAM_REQUEST_TIMEOUT=30000
+```
+
 # Enable WAF
 * From the host or container where Crowdsec is installed, follow [this guide](https://docs.crowdsec.net/docs/appsec/quickstart/nginxopenresty/)
 * In `crowdsec-nginx-bouncer.conf` point `APPSEC_URL` to your host or Crowdsec container
