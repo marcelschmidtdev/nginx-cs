@@ -31,3 +31,8 @@ STREAM_REQUEST_TIMEOUT=30000
 * In `crowdsec-nginx-bouncer.conf` point `APPSEC_URL` to your host or Crowdsec container
 * Verify if `curl -I http://<your-server>/.env` gets blocked
 
+# Update
+* When updating the bouncer, also update the version number in `crowdsec_nginx.conf`
+  ```
+  local ok, err = cs.init("/etc/crowdsec/bouncers/crowdsec-nginx-bouncer.conf", "crowdsec-nginx-bouncer/v1.2.6")
+  ```
