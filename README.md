@@ -10,11 +10,7 @@ Requires Crowdsec to be installed either on the host or a different container. C
 # Enable Crowdsec Bouncer
 * Add [Nginx config](https://github.com/crowdsecurity/cs-nginx-bouncer/blob/main/nginx/crowdsec_nginx.conf) to your `conf.d`
 * Bind your bouncer config to`/etc/crowdsec/bouncers/crowdsec-nginx-bouncer.conf`, see [option reference](https://docs.crowdsec.net/u/bouncers/nginx/#component-configuration)
-* Add this at the top of your `nginx.conf`
-   ```
-   load_module modules/ndk_http_module.so;
-   load_module modules/ngx_http_lua_module.so;
-    ```
+* Use the `CROWDSEC_NGINX_API_KEY` environment variable or mount your own `crowdsec-nginx-bouncer.conf.local` config
 
 ## Decisions stream timeout
 

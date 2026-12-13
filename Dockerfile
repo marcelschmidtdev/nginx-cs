@@ -129,6 +129,9 @@ ARG LIB_PATH=/usr/local/lua/crowdsec
 ARG DATA_PATH=/var/lib/crowdsec/lua
 ARG CONFIG_PATH=/etc/crowdsec/bouncers/
 
+COPY ./entrypoint/05-load-lua-modules.sh /docker-entrypoint.d
+COPY ./entrypoint/40-crowdsec-config.sh /docker-entrypoint.d
+
 RUN --mount=type=bind,from=builder,source=/tmp/packages,target=/tmp/packages \
     --mount=type=bind,from=crowdsec,source=/export,target=/tmp/crowdsec \
     apt-get update \
