@@ -9,7 +9,9 @@ if [ -e "$CONF" ]; then
     exit 0
 fi
 
-: "${CROWDSEC_NGINX_API_KEY:?API key required}"
+if [ -z "${CROWDSEC_NGINX_API_KEY:-}" ]; then
+    exit 0
+fi
 
 umask 077
 
